@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>FOR YOUS</title>
   <script>
     (function () {
@@ -21,6 +21,12 @@
       padding: 0;
     }
 
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       background: linear-gradient(160deg, #fdf2f2 0%, #fae4e4 50%, #f7d9d9 100%);
       color: #3b2626;
@@ -28,7 +34,6 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
       position: relative;
     }
 
@@ -139,6 +144,7 @@
       position: sticky;
       top: 0;
       z-index: 1000;
+      width: 100%;
       background: rgba(255, 248, 248, 0.9);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid rgba(190, 90, 90, 0.16);
@@ -215,6 +221,7 @@
       position: sticky;
       top: 58px;
       z-index: 999;
+      width: 100%;
       background: #ffffff;
       border-bottom: 1px solid #eddada;
       padding: 8px 18px;
@@ -396,15 +403,21 @@
       position: relative;
       z-index: 10;
       width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
     }
 
-    /* 축소된 편지지의 실제 시각적 크기와 정확히 일치하는 래퍼 */
+    /* 축소된 편지지의 실제 시각적 크기와 정확히 일치하며 바깥 넘침 차단 */
     .paper-scale-wrapper {
       position: relative;
       width: 720px;
       height: 920px;
+      max-width: 100%;
       margin: 0 auto;
       flex-shrink: 0;
+      overflow: hidden;
+      border-radius: 4px;
+      box-shadow: 0 16px 48px rgba(120, 35, 35, 0.12);
     }
 
     .free-paper {
@@ -416,10 +429,9 @@
       background-color: #fffdf9;
       background-size: cover;
       background-position: center;
-      box-shadow: 0 16px 48px rgba(120, 35, 35, 0.12);
-      border-radius: 4px;
       overflow: hidden;
-      transform-origin: top left;
+      transform-origin: 0 0;
+      will-change: transform;
     }
 
     .canvas-item {
@@ -494,6 +506,8 @@
     .image-content {
       width: 100%;
       height: 100%;
+      max-width: 100%;
+      max-height: 100%;
       object-fit: contain;
       display: block;
       pointer-events: none;
@@ -533,6 +547,7 @@
     .envelope-box {
       position: relative;
       width: 340px;
+      max-width: 90vw;
       height: 230px;
       background: #f5e6e6;
       border-radius: 8px;
@@ -787,7 +802,7 @@
     </div>
   </section>
 
-  <main class="stage-container">
+  <main class="stage-container" id="stageContainer">
     <div class="envelope-view" id="envelopeView">
       <div class="envelope-box" id="envelopeBox">
         <div class="env-flap"></div>
@@ -820,7 +835,7 @@
       getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc, query, orderBy
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const firebaseConfig = {
+  const firebaseConfig = {
   apiKey: "AIzaSyBRFkJxdukinzr81O-qKn8SDTx7ruZkU4E",
   authDomain: "for-yours-47d87.firebaseapp.com",
   projectId: "for-yours-47d87",
@@ -829,6 +844,7 @@ const firebaseConfig = {
   appId: "1:475502079073:web:82558961bf7bda0b468e20",
   measurementId: "G-QCQTG65H7M"
 };
+
 
     const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_");
     let db = null;
@@ -859,6 +875,7 @@ const firebaseConfig = {
     window.addEventListener("resize", renderXmasLights);
 
     const DEFAULT_ENV_CAPTION = "봉투를 클릭해 편지를 열어보세요";
+    const stageContainer = document.getElementById("stageContainer");
     const freePaper = document.getElementById("freePaper");
     const paperScaleWrapper = document.getElementById("paperScaleWrapper");
     const letterTitleInput = document.getElementById("letterTitleInput");
@@ -901,8 +918,11 @@ const firebaseConfig = {
       paperScaleWrapper.style.display = "block";
       const baseWidth = 720;
       const baseHeight = 920;
-      const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
-      const availableWidth = Math.max(240, viewportWidth - 24);
+
+      const stageRect = stageContainer.getBoundingClientRect();
+      const docWidth = document.documentElement.clientWidth || window.innerWidth;
+      const measuredWidth = stageRect.width > 0 ? Math.min(stageRect.width, docWidth) : docWidth;
+      const availableWidth = Math.max(220, measuredWidth - 24);
 
       if (availableWidth < baseWidth) {
         const scale = availableWidth / baseWidth;
@@ -915,8 +935,16 @@ const firebaseConfig = {
         freePaper.style.transform = "scale(1)";
       }
     }
+
     window.addEventListener("resize", updatePaperScale);
-    window.addEventListener("orientationchange", () => setTimeout(updatePaperScale, 100));
+    window.addEventListener("orientationchange", () => setTimeout(updatePaperScale, 150));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", updatePaperScale);
+    }
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => updatePaperScale());
+      ro.observe(stageContainer);
+    }
 
     if (startAsVisitor) {
       isReadOnly = true;
@@ -1249,6 +1277,7 @@ const firebaseConfig = {
       } else if (type === "image") {
         const img = document.createElement("img");
         img.className = `image-content ${frame}`.trim();
+        img.addEventListener("load", updatePaperScale);
         img.src = src;
         wrapper.appendChild(img);
       } else if (type === "tape") {
@@ -1701,6 +1730,7 @@ const firebaseConfig = {
       (data.items || []).forEach(cfg => createCanvasItem(cfg));
       renderMailboxList();
       updatePaperScale();
+      setTimeout(updatePaperScale, 120);
     }
 
     function rgbToHex(rgb) {
@@ -1924,6 +1954,8 @@ const firebaseConfig = {
         envelopeView.classList.remove("active");
         freePaper.style.display = "block";
         updatePaperScale();
+        requestAnimationFrame(updatePaperScale);
+        setTimeout(updatePaperScale, 150);
         freePaper.classList.add("paper-appear");
         viewerBottomActions.classList.add("visible");
       }, 950);

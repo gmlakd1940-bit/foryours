@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>FOR YOUS</title>
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get("view") === "1" || p.get("letter")) {
+        document.documentElement.classList.add("is-visitor-link");
+      }
+    })();
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      background: linear-gradient(160deg, #fdf2f2 0%, #fae4e4 50%, #f7d9d9 100%);
+      color: #3b2626;
+      font-family: 'Noto Sans KR', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .xmas-lights {
+      position: relative;
+      z-index: 1002;
+      width: 100%;
+      background: #fff7f7;
+      border-bottom: 1px solid rgba(190, 90, 90, 0.14);
+      padding: 0 12px 10px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .xmas-lights::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: -10px;
+      right: -10px;
+      height: 8px;
+      border-bottom: 2px solid #7a5252;
+      border-radius: 50%;
+    }
+
+    .bulb-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .bulb-cap {
+      width: 8px;
+      height: 6px;
+      background: #5b3b3b;
+      border-radius: 2px 2px 0 0;
+    }
+
+    .bulb {
+      width: 12px;
+      height: 18px;
+      border-radius: 50% 50% 45% 45%;
+      margin-top: -1px;
+      animation: twinkleBulb 1.6s infinite ease-in-out;
+    }
+
+    .bulb.red {
+      background: #e63946;
+      box-shadow: 0 0 10px rgba(230, 57, 70, 0.85);
+      animation-delay: 0s;
+    }
+
+    .bulb.gold {
+      background: #ffb703;
+      box-shadow: 0 0 10px rgba(255, 183, 3, 0.85);
+      animation-delay: 0.4s;
+    }
+
+    .bulb.green {
+      background: #2a9d8f;
+      box-shadow: 0 0 10px rgba(42, 157, 143, 0.85);
+      animation-delay: 0.8s;
+    }
+
+    .bulb.warm {
+      background: #ff9f1c;
+      box-shadow: 0 0 10px rgba(255, 159, 28, 0.85);
+      animation-delay: 1.2s;
+    }
+
+    @keyframes twinkleBulb {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1.04);
+      }
+      50% {
+        opacity: 0.35;
+        transform: scale(0.92);
+        box-shadow: none;
+      }
+    }
+
+    html.is-visitor-link #docsToolbar,
+    html.is-visitor-link #mailboxDrawer,
+    html.is-visitor-link #drawerToggleBtn,
+    html.is-visitor-link #editBtn,
+    html.is-visitor-link #viewBtn,
+    html.is-visitor-link #publishBtn,
+    html.is-visitor-link #shareLinkBtn {
+      display: none !important;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .header-bar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      width: 100%;
+      background: rgba(255, 248, 248, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(190, 90, 90, 0.16);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #9e2a2b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .brand-sub {
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: #a66a6a;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(158, 42, 43, 0.25);
+      background: #fff;
+      color: #7a2e2e;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .pill-btn:hover {
+      background: #fdf0f0;
+    }
+
+    .pill-btn.active {
+      background: #9e2a2b;
+      color: #fff;
+      border-color: #9e2a2b;
+    }
+
+    .pill-btn.save-btn {
+      background: #2f6f4e;
+      color: #fff;
+      border-color: #2f6f4e;
+    }
+
+    .pill-btn.image-save-btn {
+      background: #9e2a2b;
+      color: #fff;
+      border-color: #9e2a2b;
+    }
+
+    .docs-toolbar {
+      position: sticky;
+      top: 58px;
+      z-index: 999;
+      width: 100%;
+      background: #ffffff;
+      border-bottom: 1px solid #eddada;
+      padding: 8px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(130, 40, 40, 0.05);
+    }
+
+    .docs-toolbar.hidden {
+      display: none;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-right: 10px;
+      border-right: 1px solid #f0e2e2;
+    }
+
+    .tool-group:last-child {
+      border-right: none;
+    }
+
+    .tool-btn {
+      padding: 6px 10px;
+      border: 1px solid #ead8d8;
+      background: #fffafa;
+      color: #4a2c2c;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tool-btn:hover {
+      background: #fbeaea;
+    }
+
+    .tool-btn.primary {
+      background: #b83b3b;
+      color: #fff;
+      border-color: #b83b3b;
+      font-weight: 500;
+    }
+
+    .tool-select, .tool-num, .tool-input {
+      padding: 5px 8px;
+      border: 1px solid #ead8d8;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      background: #fff;
+      color: #3b2626;
+    }
+
+    .tool-num { width: 56px; }
+    .tool-input { width: 132px; }
+    .tool-input.wide { width: 175px; }
+
+    .tool-color {
+      width: 28px;
+      height: 28px;
+      border: 1px solid #ead8d8;
+      border-radius: 6px;
+      padding: 1px;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .tool-label {
+      font-size: 0.72rem;
+      color: #8c6262;
+    }
+
+    .mailbox-drawer {
+      width: 100%;
+      max-width: 960px;
+      margin: 24px auto 0;
+      padding: 0 20px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .mailbox-panel {
+      background: rgba(255, 252, 252, 0.88);
+      border: 1px solid rgba(158, 42, 43, 0.18);
+      border-radius: 16px;
+      padding: 18px 22px;
+      box-shadow: 0 8px 24px rgba(130, 40, 40, 0.06);
+    }
+
+    .mailbox-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .mailbox-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #8f292a;
+    }
+
+    .mailbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .letter-slot {
+      background: #fff;
+      border: 1px solid #edd8d8;
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 105px;
+    }
+
+    .letter-slot:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 18px rgba(158, 42, 43, 0.1);
+      border-color: #d48c8c;
+    }
+
+    .letter-slot.active-letter {
+      border: 2px solid #9e2a2b;
+      background: #fff9f9;
+    }
+
+    .slot-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #3b2626;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+
+    .slot-meta {
+      font-size: 0.72rem;
+      color: #966d6d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .slot-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .mini-btn {
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      border-radius: 6px;
+      border: 1px solid #e4cece;
+      background: #fff8f8;
+      color: #6d3535;
+      cursor: pointer;
+    }
+
+    .stage-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 12px 80px;
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    /* 축소된 편지지의 실제 시각적 크기와 정확히 일치하며 바깥 넘침 차단 */
+    .paper-scale-wrapper {
+      position: relative;
+      width: 720px;
+      height: 920px;
+      max-width: 100%;
+      margin: 0 auto;
+      flex-shrink: 0;
+      overflow: hidden;
+      border-radius: 4px;
+      box-shadow: 0 16px 48px rgba(120, 35, 35, 0.12);
+    }
+
+    .free-paper {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 720px;
+      height: 920px;
+      background-color: #fffdf9;
+      background-size: cover;
+      background-position: center;
+      overflow: hidden;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .canvas-item {
+      position: absolute;
+      min-width: 40px;
+      min-height: 24px;
+      user-select: none;
+    }
+
+    .editor-active .canvas-item:hover {
+      outline: 1px dashed rgba(184, 59, 59, 0.5);
+    }
+
+    .editor-active .canvas-item.selected {
+      outline: 2px solid #b83b3b;
+    }
+
+    .drag-handle {
+      display: none;
+      position: absolute;
+      top: -22px;
+      left: 0;
+      background: #b83b3b;
+      color: #fff;
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 4px 4px 0 0;
+      cursor: move;
+      white-space: nowrap;
+    }
+
+    .editor-active .canvas-item.selected .drag-handle {
+      display: block;
+    }
+
+    .resize-handle {
+      display: none;
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      width: 12px;
+      height: 12px;
+      background: #fff;
+      border: 2px solid #b83b3b;
+      border-radius: 50%;
+      cursor: nwse-resize;
+      z-index: 5;
+    }
+
+    .editor-active .canvas-item.selected .resize-handle {
+      display: block;
+    }
+
+    .text-content {
+      width: 100%;
+      height: 100%;
+      outline: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.75;
+      font-family: 'Gowun Batang', serif;
+      font-size: 17px;
+      color: #2f2424;
+      padding: 6px;
+      cursor: text;
+    }
+
+    .readonly-active .text-content {
+      cursor: default;
+    }
+
+    .image-content {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+    }
+
+    .frame-polaroid {
+      background: #ffffff;
+      padding: 10px 10px 32px 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.14);
+    }
+
+    .frame-shadow {
+      box-shadow: 0 8px 22px rgba(0,0,0,0.16);
+      border-radius: 4px;
+    }
+
+    .tape-content {
+      width: 100%;
+      height: 100%;
+      background-color: rgba(214, 90, 90, 0.55);
+      clip-path: polygon(3% 0%, 97% 2%, 100% 50%, 98% 98%, 2% 100%, 0% 50%);
+    }
+
+    .envelope-view {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 68vh;
+      width: 100%;
+    }
+
+    .envelope-view.active {
+      display: flex;
+    }
+
+    .envelope-box {
+      position: relative;
+      width: 340px;
+      max-width: 90vw;
+      height: 230px;
+      background: #f5e6e6;
+      border-radius: 8px;
+      box-shadow: 0 22px 50px rgba(130, 40, 40, 0.18);
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+
+    .envelope-box:hover {
+      transform: translateY(-6px);
+    }
+
+    .env-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 170px solid transparent;
+      border-right: 170px solid transparent;
+      border-top: 130px solid #ebd2d2;
+      transform-origin: top;
+      transition: transform 0.7s ease;
+      z-index: 5;
+    }
+
+    .envelope-box.opened .env-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .env-card {
+      position: absolute;
+      bottom: 14px;
+      left: 20px;
+      width: 300px;
+      height: 185px;
+      background: #fffdfb;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem;
+      letter-spacing: 0.1em;
+      color: #9e2a2b;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      transition: transform 0.7s ease 0.25s;
+      z-index: 2;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .env-card-sub {
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.82rem;
+      color: #7c5252;
+      letter-spacing: 0;
+    }
+
+    .envelope-box.opened .env-card {
+      transform: translateY(-95px);
+    }
+
+    .env-pocket {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 170px solid #f7ebeb;
+      border-right: 170px solid #f4e4e4;
+      border-bottom: 120px solid #faefef;
+      border-top: 110px solid transparent;
+      border-radius: 0 0 8px 8px;
+      z-index: 4;
+    }
+
+    .env-seal {
+      position: absolute;
+      top: 102px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #9e2a2b;
+      color: #fff5f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 700;
+      font-size: 1.15rem;
+      z-index: 6;
+      box-shadow: 0 4px 14px rgba(158, 42, 43, 0.35);
+      transition: opacity 0.3s;
+    }
+
+    .envelope-box.opened .env-seal {
+      opacity: 0;
+    }
+
+    .env-caption {
+      margin-top: 22px;
+      font-size: 0.9rem;
+      color: #8a5454;
+      text-align: center;
+      padding: 0 16px;
+      word-break: keep-all;
+    }
+
+    .viewer-bottom-actions {
+      display: none;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 22px;
+    }
+
+    .viewer-bottom-actions.visible {
+      display: flex;
+    }
+
+    .paper-appear {
+      animation: revealPaper 0.7s ease forwards;
+    }
+
+    @keyframes revealPaper {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .status-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #2f2424;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      z-index: 2000;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s;
+      pointer-events: none;
+    }
+
+    .status-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="xmas-lights" id="xmasLights" aria-hidden="true"></div>
+
+  <canvas id="snowCanvas"></canvas>
+
+  <header class="header-bar">
+    <div class="brand-logo" id="logoHome">
+      FOR YOUS
+      <span class="brand-sub" id="storageBadge">당신을 위한 편지 기록소</span>
+    </div>
+
+    <div class="header-actions">
+      <button class="pill-btn" id="drawerToggleBtn">📬 우체통 서랍</button>
+      <button class="pill-btn" id="bgmBtn">🎵 BGM 켜기</button>
+      <button class="pill-btn active" id="editBtn">자유 에디터</button>
+      <button class="pill-btn" id="viewBtn">방문자 뷰어</button>
+      <button class="pill-btn save-btn" id="publishBtn">☁️ 편지 저장/발행</button>
+      <button class="pill-btn" id="shareLinkBtn">🔗 공유 링크 복사</button>
+    </div>
+  </header>
+
+  <div class="docs-toolbar" id="docsToolbar">
+    <div class="tool-group">
+      <span class="tool-label">편지 제목</span>
+      <input type="text" class="tool-input" id="letterTitleInput" placeholder="예: 12월의 첫 편지" />
+      <span class="tool-label">봉투 문구</span>
+      <input type="text" class="tool-input wide" id="envelopeCaptionInput" placeholder="봉투를 클릭해 편지를 열어보세요" />
+      <button class="tool-btn" id="newLetterBtn">+ 새 편지</button>
+    </div>
+
+    <div class="tool-group">
+      <button class="tool-btn primary" id="addTextBtn">+ 텍스트</button>
+      <button class="tool-btn primary" id="addImgBtn">+ 사진/스티커</button>
+      <button class="tool-btn" id="addTapeBtn">+ 테이프</button>
+      <input type="file" id="imgUploadInput" accept="image/*" hidden />
+    </div>
+
+    <div class="tool-group">
+      <span class="tool-label">종이</span>
+      <input type="color" class="tool-color" id="paperBgColor" value="#fffdf9" />
+      <button class="tool-btn" id="paperBgImgBtn">배경사진</button>
+      <button class="tool-btn" id="clearPaperBgBtn">초기화</button>
+      <input type="file" id="paperBgImgInput" accept="image/*" hidden />
+    </div>
+
+    <div class="tool-group">
+      <select class="tool-select" id="fontFamilySelect" title="선택 영역 폰트">
+        <option value="'Gowun Batang', serif">고운 바탕</option>
+        <option value="'Nanum Myeongjo', serif">나눔 명조</option>
+        <option value="'Nanum Pen Script', cursive">나눔 손글씨</option>
+        <option value="'Gowun Dodum', sans-serif">고운 돋움</option>
+        <option value="'Cormorant Garamond', serif">Cormorant</option>
+        <option value="'Noto Sans KR', sans-serif">본고딕</option>
+      </select>
+      <button class="tool-btn" id="uploadFontBtn">+ 내 폰트</button>
+      <input type="file" id="fontUploadInput" accept=".ttf,.otf,.woff,.woff2" hidden />
+      <input type="number" class="tool-num" id="fontSizeInput" value="17" min="10" max="90" title="선택 영역 글자 크기" />
+      <input type="color" class="tool-color" id="textColorInput" value="#2f2424" title="선택 영역 색상" />
+      <button class="tool-btn" id="boldBtn" title="선택 영역 굵게"><b>B</b></button>
+      <button class="tool-btn" id="italicBtn" title="선택 영역 기울임"><i>I</i></button>
+      <button class="tool-btn" id="underlineBtn" title="선택 영역 밑줄"><u>U</u></button>
+      <button class="tool-btn" id="strikeBtn" title="선택 영역 취소선"><s>S</s></button>
+      <button class="tool-btn" id="alignLeftBtn" title="정렬: 왼쪽">좌</button>
+      <button class="tool-btn" id="alignCenterBtn" title="정렬: 가운데">중</button>
+      <button class="tool-btn" id="alignRightBtn" title="정렬: 오른쪽">우</button>
+    </div>
+
+    <div class="tool-group">
+      <select class="tool-select" id="imgFrameSelect">
+        <option value="">액자 없음</option>
+        <option value="frame-polaroid">폴라로이드</option>
+        <option value="frame-shadow">그림자</option>
+      </select>
+      <span class="tool-label">회전</span>
+      <input type="number" class="tool-num" id="rotateInput" value="0" min="-180" max="180" step="5" />
+      <button class="tool-btn" id="bringFrontBtn">앞으로</button>
+      <button class="tool-btn" id="sendBackBtn">뒤로</button>
+      <button class="tool-btn" id="deleteItemBtn" style="color:#b83b3b;">삭제</button>
+    </div>
+
+    <div class="tool-group">
+      <button class="tool-btn" id="uploadBgmBtn">🎵 BGM 파일</button>
+      <input type="file" id="bgmUploadInput" accept="audio/*" hidden />
+    </div>
+  </div>
+
+  <section class="mailbox-drawer" id="mailboxDrawer">
+    <div class="mailbox-panel">
+      <div class="mailbox-header">
+        <div class="mailbox-title">📬 FOR YOUS 우체통 서랍 (편지를 선택해 열어보세요)</div>
+        <span style="font-size:0.76rem; color:#9c6e6e;" id="letterCountLabel">총 0통</span>
+      </div>
+      <div class="mailbox-grid" id="mailboxGrid"></div>
+    </div>
+  </section>
+
+  <main class="stage-container" id="stageContainer">
+    <div class="envelope-view" id="envelopeView">
+      <div class="envelope-box" id="envelopeBox">
+        <div class="env-flap"></div>
+        <div class="env-card">
+          <div>FOR YOUS</div>
+          <div class="env-card-sub" id="envLetterTitle">도착한 편지</div>
+        </div>
+        <div class="env-pocket"></div>
+        <div class="env-seal">❄</div>
+      </div>
+      <p class="env-caption" id="envCaption">봉투를 클릭해 편지를 열어보세요</p>
+    </div>
+
+    <div class="paper-scale-wrapper" id="paperScaleWrapper">
+      <div class="free-paper editor-active" id="freePaper"></div>
+    </div>
+
+    <div class="viewer-bottom-actions" id="viewerBottomActions">
+      <button class="pill-btn image-save-btn" id="saveLetterImageBtn">🖼 편지를 이미지로 저장</button>
+      <button class="pill-btn" id="reCloseBtn">다시 봉투에 넣기</button>
+    </div>
+  </main>
+
+  <div class="status-toast" id="statusToast"></div>
+  <audio id="bgmAudio" loop></audio>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+  apiKey: "AIzaSyBRFkJxdukinzr81O-qKn8SDTx7ruZkU4E",
+  authDomain: "for-yours-47d87.firebaseapp.com",
+  projectId: "for-yours-47d87",
+  storageBucket: "for-yours-47d87.firebasestorage.app",
+  messagingSenderId: "475502079073",
+  appId: "1:475502079073:web:82558961bf7bda0b468e20",
+  measurementId: "G-QCQTG65H7M"
+};
+
+    const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_");
+    let db = null;
+    if (isFirebaseConfigured) {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+    }
+
+    const xmasLightsEl = document.getElementById("xmasLights");
+    const bulbColors = ["red", "gold", "green", "warm"];
+    function renderXmasLights() {
+      const count = Math.max(10, Math.floor(window.innerWidth / 34));
+      xmasLightsEl.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const wrap = document.createElement("div");
+        wrap.className = "bulb-wrap";
+        const cap = document.createElement("div");
+        cap.className = "bulb-cap";
+        const bulb = document.createElement("div");
+        bulb.className = `bulb ${bulbColors[i % bulbColors.length]}`;
+        bulb.style.animationDelay = `${(i % 6) * 0.25}s`;
+        wrap.appendChild(cap);
+        wrap.appendChild(bulb);
+        xmasLightsEl.appendChild(wrap);
+      }
+    }
+    renderXmasLights();
+    window.addEventListener("resize", renderXmasLights);
+
+    const DEFAULT_ENV_CAPTION = "봉투를 클릭해 편지를 열어보세요";
+    const stageContainer = document.getElementById("stageContainer");
+    const freePaper = document.getElementById("freePaper");
+    const paperScaleWrapper = document.getElementById("paperScaleWrapper");
+    const letterTitleInput = document.getElementById("letterTitleInput");
+    const envelopeCaptionInput = document.getElementById("envelopeCaptionInput");
+    const envCaptionEl = document.getElementById("envCaption");
+    const editBtn = document.getElementById("editBtn");
+    const viewBtn = document.getElementById("viewBtn");
+    const docsToolbar = document.getElementById("docsToolbar");
+    const mailboxDrawer = document.getElementById("mailboxDrawer");
+    const envelopeView = document.getElementById("envelopeView");
+    const envelopeBox = document.getElementById("envelopeBox");
+    const viewerBottomActions = document.getElementById("viewerBottomActions");
+    const reCloseBtn = document.getElementById("reCloseBtn");
+    const saveLetterImageBtn = document.getElementById("saveLetterImageBtn");
+
+    function syncEnvelopeCaption() {
+      const custom = (envelopeCaptionInput.value || "").trim();
+      envCaptionEl.textContent = custom || DEFAULT_ENV_CAPTION;
+    }
+    envelopeCaptionInput.addEventListener("input", syncEnvelopeCaption);
+
+    function createUniqueLetterId() {
+      return "letter_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    }
+
+    let currentLetterId = createUniqueLetterId();
+    let selectedItem = null;
+    let lastSavedRange = null;
+    let zCounter = 10;
+    let isReadOnly = false;
+
+    const initParams = new URLSearchParams(window.location.search);
+    const startAsVisitor = document.documentElement.classList.contains("is-visitor-link");
+
+    function updatePaperScale() {
+      if (freePaper.style.display === "none") {
+        paperScaleWrapper.style.display = "none";
+        return;
+      }
+      paperScaleWrapper.style.display = "block";
+      const baseWidth = 720;
+      const baseHeight = 920;
+
+      const stageRect = stageContainer.getBoundingClientRect();
+      const docWidth = document.documentElement.clientWidth || window.innerWidth;
+      const measuredWidth = stageRect.width > 0 ? Math.min(stageRect.width, docWidth) : docWidth;
+      const availableWidth = Math.max(220, measuredWidth - 24);
+
+      if (availableWidth < baseWidth) {
+        const scale = availableWidth / baseWidth;
+        paperScaleWrapper.style.width = `${Math.floor(baseWidth * scale)}px`;
+        paperScaleWrapper.style.height = `${Math.ceil(baseHeight * scale)}px`;
+        freePaper.style.transform = `scale(${scale})`;
+      } else {
+        paperScaleWrapper.style.width = `${baseWidth}px`;
+        paperScaleWrapper.style.height = `${baseHeight}px`;
+        freePaper.style.transform = "scale(1)";
+      }
+    }
+
+    window.addEventListener("resize", updatePaperScale);
+    window.addEventListener("orientationchange", () => setTimeout(updatePaperScale, 150));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", updatePaperScale);
+    }
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => updatePaperScale());
+      ro.observe(stageContainer);
+    }
+
+    if (startAsVisitor) {
+      isReadOnly = true;
+      freePaper.style.display = "none";
+      paperScaleWrapper.style.display = "none";
+      freePaper.classList.remove("editor-active");
+      freePaper.classList.add("readonly-active");
+      envelopeView.classList.add("active");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("statusToast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    const snowCanvas = document.getElementById("snowCanvas");
+    const ctx = snowCanvas.getContext("2d");
+    const flakes = Array.from({ length: 65 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: Math.random() * 3.2 + 1.2,
+      speedY: Math.random() * 0.9 + 0.35,
+      speedX: Math.random() * 0.6 - 0.3,
+      opacity: Math.random() * 0.55 + 0.3
+    }));
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeSnow);
+    resizeSnow();
+
+    function animateSnow() {
+      ctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      flakes.forEach(f => {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+        ctx.fill();
+        f.y += f.speedY;
+        f.x += f.speedX;
+        if (f.y > snowCanvas.height) f.y = -5;
+        if (f.x > snowCanvas.width) f.x = 0;
+        if (f.x < 0) f.x = snowCanvas.width;
+      });
+      requestAnimationFrame(animateSnow);
+    }
+    animateSnow();
+
+    document.addEventListener("selectionchange", () => {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      const range = sel.getRangeAt(0);
+      const container = range.commonAncestorContainer.nodeType === 1
+        ? range.commonAncestorContainer
+        : range.commonAncestorContainer.parentElement;
+      const textBox = container?.closest?.(".text-content");
+      if (textBox && freePaper.contains(textBox)) {
+        lastSavedRange = range.cloneRange();
+        const item = textBox.closest(".canvas-item");
+        if (item && selectedItem !== item) {
+          document.querySelectorAll(".canvas-item").forEach(el => el.classList.remove("selected"));
+          selectedItem = item;
+          item.classList.add("selected");
+        }
+      }
+    });
+
+    function getTargetTextBox() {
+      if (selectedItem && selectedItem.dataset.type === "text") {
+        return selectedItem.querySelector(".text-content");
+      }
+      return null;
+    }
+
+    function applyInlineFormat(updaterFn) {
+      const textBox = getTargetTextBox();
+      if (!textBox) {
+        showToast("먼저 텍스트 상자를 선택해 주세요.");
+        return;
+      }
+
+      const sel = window.getSelection();
+      let range = null;
+
+      if (sel && sel.rangeCount > 0 && textBox.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        range = sel.getRangeAt(0);
+      } else if (lastSavedRange && textBox.contains(lastSavedRange.commonAncestorContainer)) {
+        range = lastSavedRange.cloneRange();
+      }
+
+      if (!range || range.collapsed) {
+        if (textBox.childNodes.length > 0) {
+          range = document.createRange();
+          range.selectNodeContents(textBox);
+        } else {
+          const span = document.createElement("span");
+          span.textContent = " ";
+          updaterFn(span);
+          textBox.appendChild(span);
+          return;
+        }
+      }
+
+      const parentSpan = getClosestFormatSpan(range.commonAncestorContainer, textBox);
+      if (parentSpan && parentSpan.textContent === range.toString()) {
+        updaterFn(parentSpan);
+        reselectRange(parentSpan);
+        return;
+      }
+
+      const span = document.createElement("span");
+      span.className = "rich-run";
+      try {
+        const extracted = range.extractContents();
+        span.appendChild(extracted);
+        updaterFn(span);
+        range.insertNode(span);
+        reselectRange(span);
+      } catch (err) {
+        document.execCommand("styleWithCSS", false, true);
+      }
+    }
+
+    function getClosestFormatSpan(node, boundary) {
+      let cur = node.nodeType === 1 ? node : node.parentElement;
+      while (cur && cur !== boundary) {
+        if (cur.tagName === "SPAN" && cur.classList.contains("rich-run")) {
+          return cur;
+        }
+        cur = cur.parentElement;
+      }
+      return null;
+    }
+
+    function reselectRange(node) {
+      const sel = window.getSelection();
+      if (!sel) return;
+      const r = document.createRange();
+      r.selectNodeContents(node);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      lastSavedRange = r.cloneRange();
+    }
+
+    function toggleDecorationOnSpan(span, token) {
+      const list = (span.style.textDecoration || "")
+        .split(/\s+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      const exists = list.includes(token);
+      const next = exists ? list.filter(x => x !== token) : [...list, token];
+      span.style.textDecoration = next.length > 0 ? next.join(" ") : "none";
+    }
+
+    ["boldBtn", "italicBtn", "underlineBtn", "strikeBtn", "alignLeftBtn", "alignCenterBtn", "alignRightBtn"]
+      .forEach(id => {
+        const btn = document.getElementById(id);
+        btn.addEventListener("mousedown", (e) => e.preventDefault());
+      });
+
+    document.getElementById("boldBtn").addEventListener("click", () => {
+      applyInlineFormat(span => {
+        const cur = window.getComputedStyle(span).fontWeight;
+        span.style.fontWeight = (Number(cur) >= 600 || cur === "bold") ? "400" : "700";
+      });
+    });
+
+    document.getElementById("italicBtn").addEventListener("click", () => {
+      applyInlineFormat(span => {
+        const cur = window.getComputedStyle(span).fontStyle;
+        span.style.fontStyle = cur === "italic" ? "normal" : "italic";
+      });
+    });
+
+    document.getElementById("underlineBtn").addEventListener("click", () => {
+      applyInlineFormat(span => {
+        toggleDecorationOnSpan(span, "underline");
+      });
+    });
+
+    document.getElementById("strikeBtn").addEventListener("click", () => {
+      applyInlineFormat(span => {
+        toggleDecorationOnSpan(span, "line-through");
+      });
+    });
+
+    const fontUploadInput = document.getElementById("fontUploadInput");
+    const fontFamilySelect = document.getElementById("fontFamilySelect");
+    let customFontSeq = 0;
+
+    document.getElementById("uploadFontBtn").addEventListener("click", () => fontUploadInput.click());
+    fontUploadInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      customFontSeq++;
+      const fontName = `ForYousFont_${customFontSeq}`;
+      const label = file.name.replace(/\.[^/.]+$/, "");
+      const face = new FontFace(fontName, await file.arrayBuffer());
+      await face.load();
+      document.fonts.add(face);
+
+      const opt = document.createElement("option");
+      opt.value = `'${fontName}', sans-serif`;
+      opt.textContent = `★ ${label}`;
+      fontFamilySelect.appendChild(opt);
+      fontFamilySelect.value = opt.value;
+
+      applyInlineFormat(span => {
+        span.style.fontFamily = opt.value;
+      });
+      fontUploadInput.value = "";
+    });
+
+    fontFamilySelect.addEventListener("change", (e) => {
+      const val = e.target.value;
+      applyInlineFormat(span => {
+        span.style.fontFamily = val;
+      });
+    });
+
+    document.getElementById("fontSizeInput").addEventListener("change", (e) => {
+      const px = `${e.target.value}px`;
+      applyInlineFormat(span => {
+        span.style.fontSize = px;
+      });
+    });
+
+    document.getElementById("textColorInput").addEventListener("input", (e) => {
+      const color = e.target.value;
+      if (selectedItem && selectedItem.dataset.type === "tape") {
+        selectedItem.querySelector(".tape-content").style.backgroundColor = color + "99";
+        return;
+      }
+      applyInlineFormat(span => {
+        span.style.color = color;
+      });
+    });
+
+    document.getElementById("alignLeftBtn").addEventListener("click", () => {
+      const tb = getTargetTextBox();
+      if (tb) tb.style.textAlign = "left";
+    });
+    document.getElementById("alignCenterBtn").addEventListener("click", () => {
+      const tb = getTargetTextBox();
+      if (tb) tb.style.textAlign = "center";
+    });
+    document.getElementById("alignRightBtn").addEventListener("click", () => {
+      const tb = getTargetTextBox();
+      if (tb) tb.style.textAlign = "right";
+    });
+
+    function selectItem(item) {
+      if (isReadOnly) return;
+      document.querySelectorAll(".canvas-item").forEach(el => el.classList.remove("selected"));
+      selectedItem = item;
+      if (!item) return;
+      item.classList.add("selected");
+      document.getElementById("rotateInput").value = item.dataset.rotate || 0;
+
+      const imgEl = item.querySelector(".image-content");
+      if (imgEl) {
+        if (imgEl.classList.contains("frame-polaroid")) document.getElementById("imgFrameSelect").value = "frame-polaroid";
+        else if (imgEl.classList.contains("frame-shadow")) document.getElementById("imgFrameSelect").value = "frame-shadow";
+        else document.getElementById("imgFrameSelect").value = "";
+      }
+    }
+
+    freePaper.addEventListener("mousedown", (e) => {
+      if (e.target === freePaper) {
+        selectItem(null);
+        lastSavedRange = null;
+      }
+    });
+
+    function createCanvasItem(cfg = {}) {
+      const {
+        type = "text",
+        left = 80,
+        top = 80,
+        width = 260,
+        height = 100,
+        rotate = 0,
+        zIndex = ++zCounter,
+        content = "여기를 클릭해서 자유롭게 글을 입력하세요...",
+        htmlContent = "",
+        src = "",
+        frame = "",
+        style = {}
+      } = cfg;
+
+      if (Number(zIndex) > zCounter) zCounter = Number(zIndex);
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "canvas-item";
+      wrapper.dataset.type = type;
+      wrapper.dataset.rotate = String(rotate);
+      wrapper.style.left = typeof left === "number" ? `${left}px` : left;
+      wrapper.style.top = typeof top === "number" ? `${top}px` : top;
+      wrapper.style.width = typeof width === "number" ? `${width}px` : width;
+      wrapper.style.height = typeof height === "number" ? `${height}px` : height;
+      wrapper.style.transform = `rotate(${rotate}deg)`;
+      wrapper.style.zIndex = zIndex;
+
+      const dragHandle = document.createElement("div");
+      dragHandle.className = "drag-handle";
+      dragHandle.textContent = "✥ 이동";
+      wrapper.appendChild(dragHandle);
+
+      if (type === "text") {
+        const textDiv = document.createElement("div");
+        textDiv.className = "text-content";
+        textDiv.contentEditable = !isReadOnly;
+        if (htmlContent) {
+          textDiv.innerHTML = htmlContent;
+        } else {
+          textDiv.innerText = content;
+        }
+        if (style.fontFamily) textDiv.style.fontFamily = style.fontFamily;
+        if (style.fontSize) textDiv.style.fontSize = style.fontSize;
+        if (style.color) textDiv.style.color = style.color;
+        if (style.fontWeight) textDiv.style.fontWeight = style.fontWeight;
+        if (style.fontStyle) textDiv.style.fontStyle = style.fontStyle;
+        if (style.textDecoration) textDiv.style.textDecoration = style.textDecoration;
+        if (style.textAlign) textDiv.style.textAlign = style.textAlign;
+        wrapper.appendChild(textDiv);
+      } else if (type === "image") {
+        const img = document.createElement("img");
+        img.className = `image-content ${frame}`.trim();
+        img.addEventListener("load", updatePaperScale);
+        img.src = src;
+        wrapper.appendChild(img);
+      } else if (type === "tape") {
+        const tape = document.createElement("div");
+        tape.className = "tape-content";
+        if (style.backgroundColor) tape.style.backgroundColor = style.backgroundColor;
+        wrapper.appendChild(tape);
+      }
+
+      const resizeHandle = document.createElement("div");
+      resizeHandle.className = "resize-handle";
+      wrapper.appendChild(resizeHandle);
+
+      wrapper.addEventListener("mousedown", (e) => {
+        if (isReadOnly) return;
+        e.stopPropagation();
+        selectItem(wrapper);
+      });
+
+      const moveTrigger = type === "text" ? dragHandle : wrapper;
+      moveTrigger.addEventListener("mousedown", (e) => {
+        if (isReadOnly || e.target === resizeHandle) return;
+        e.preventDefault();
+        selectItem(wrapper);
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origLeft = wrapper.offsetLeft;
+        const origTop = wrapper.offsetTop;
+
+        function onMove(ev) {
+          wrapper.style.left = `${origLeft + (ev.clientX - startX)}px`;
+          wrapper.style.top = `${origTop + (ev.clientY - startY)}px`;
+        }
+        function onUp() {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+        }
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      });
+
+      resizeHandle.addEventListener("mousedown", (e) => {
+        if (isReadOnly) return;
+        e.stopPropagation();
+        e.preventDefault();
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origW = wrapper.offsetWidth;
+        const origH = wrapper.offsetHeight;
+
+        function onResize(ev) {
+          wrapper.style.width = `${Math.max(40, origW + (ev.clientX - startX))}px`;
+          wrapper.style.height = `${Math.max(24, origH + (ev.clientY - startY))}px`;
+        }
+        function onUp() {
+          window.removeEventListener("mousemove", onResize);
+          window.removeEventListener("mouseup", onUp);
+        }
+        window.addEventListener("mousemove", onResize);
+        window.addEventListener("mouseup", onUp);
+      });
+
+      freePaper.appendChild(wrapper);
+      return wrapper;
+    }
+
+    function fileToCompressedDataUrl(file, maxWidth = 900, quality = 0.82) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const c = canvas.getContext("2d");
+            c.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("addTextBtn").addEventListener("click", () => {
+      selectItem(createCanvasItem({ type: "text", left: 80, top: 110, width: 360, height: 140 }));
+    });
+
+    const imgUploadInput = document.getElementById("imgUploadInput");
+    document.getElementById("addImgBtn").addEventListener("click", () => imgUploadInput.click());
+    imgUploadInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const dataUrl = await fileToCompressedDataUrl(file, 700, 0.85);
+      selectItem(createCanvasItem({ type: "image", left: 150, top: 180, width: 240, height: 240, src: dataUrl }));
+      imgUploadInput.value = "";
+    });
+
+    document.getElementById("addTapeBtn").addEventListener("click", () => {
+      selectItem(createCanvasItem({ type: "tape", left: 280, top: 36, width: 150, height: 32 }));
+    });
+
+    document.getElementById("paperBgColor").addEventListener("input", (e) => {
+      freePaper.style.backgroundColor = e.target.value;
+    });
+
+    const paperBgImgInput = document.getElementById("paperBgImgInput");
+    document.getElementById("paperBgImgBtn").addEventListener("click", () => paperBgImgInput.click());
+    paperBgImgInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const dataUrl = await fileToCompressedDataUrl(file, 1000, 0.8);
+      freePaper.style.backgroundImage = `url(${dataUrl})`;
+      paperBgImgInput.value = "";
+    });
+
+    document.getElementById("clearPaperBgBtn").addEventListener("click", () => {
+      freePaper.style.backgroundImage = "none";
+      freePaper.style.backgroundColor = "#fffdf9";
+      document.getElementById("paperBgColor").value = "#fffdf9";
+    });
+
+    document.getElementById("imgFrameSelect").addEventListener("change", (e) => {
+      if (selectedItem && selectedItem.dataset.type === "image") {
+        selectedItem.querySelector(".image-content").className = `image-content ${e.target.value}`.trim();
+      }
+    });
+
+    document.getElementById("rotateInput").addEventListener("input", (e) => {
+      if (!selectedItem) return;
+      selectedItem.dataset.rotate = e.target.value;
+      selectedItem.style.transform = `rotate(${e.target.value}deg)`;
+    });
+
+    document.getElementById("bringFrontBtn").addEventListener("click", () => {
+      if (selectedItem) selectedItem.style.zIndex = ++zCounter;
+    });
+
+    document.getElementById("sendBackBtn").addEventListener("click", () => {
+      if (selectedItem) selectedItem.style.zIndex = 1;
+    });
+
+    document.getElementById("deleteItemBtn").addEventListener("click", () => {
+      if (selectedItem) {
+        selectedItem.remove();
+        selectedItem = null;
+      }
+    });
+
+    async function saveLetterAsImage() {
+      showToast("편지 이미지를 생성하고 있습니다...");
+      const W = 720;
+      const H = 920;
+      const canvas = document.createElement("canvas");
+      canvas.width = W * 2;
+      canvas.height = H * 2;
+      const c = canvas.getContext("2d");
+      c.scale(2, 2);
+
+      c.fillStyle = freePaper.style.backgroundColor || "#fffdf9";
+      c.fillRect(0, 0, W, H);
+
+      const bgStyle = freePaper.style.backgroundImage;
+      if (bgStyle && bgStyle !== "none" && bgStyle.startsWith("url(")) {
+        const bgUrl = bgStyle.slice(4, -1).replace(/["']/g, "");
+        try {
+          const bgImg = await loadImageForCanvas(bgUrl);
+          c.drawImage(bgImg, 0, 0, W, H);
+        } catch (_) {}
+      }
+
+      const items = Array.from(freePaper.querySelectorAll(".canvas-item"))
+        .sort((a, b) => Number(a.style.zIndex || 10) - Number(b.style.zIndex || 10));
+
+      for (const el of items) {
+        const type = el.dataset.type;
+        const left = el.offsetLeft;
+        const top = el.offsetTop;
+        const width = el.offsetWidth;
+        const height = el.offsetHeight;
+        const rotate = (Number(el.dataset.rotate || 0) * Math.PI) / 180;
+
+        c.save();
+        c.translate(left + width / 2, top + height / 2);
+        c.rotate(rotate);
+
+        if (type === "tape") {
+          const tapeEl = el.querySelector(".tape-content");
+          c.fillStyle = tapeEl?.style.backgroundColor || "rgba(214, 90, 90, 0.55)";
+          c.fillRect(-width / 2, -height / 2, width, height);
+        } else if (type === "image") {
+          const imgEl = el.querySelector(".image-content");
+          if (imgEl && imgEl.src) {
+            if (imgEl.classList.contains("frame-polaroid")) {
+              c.fillStyle = "#ffffff";
+              c.shadowColor = "rgba(0,0,0,0.14)";
+              c.shadowBlur = 14;
+              c.fillRect(-width / 2, -height / 2, width, height);
+              c.shadowBlur = 0;
+              try {
+                const loaded = await loadImageForCanvas(imgEl.src);
+                drawContainImage(c, loaded, -width / 2 + 10, -height / 2 + 10, width - 20, height - 42);
+              } catch (_) {}
+            } else {
+              try {
+                const loaded = await loadImageForCanvas(imgEl.src);
+                drawContainImage(c, loaded, -width / 2, -height / 2, width, height);
+              } catch (_) {}
+            }
+          }
+        } else if (type === "text") {
+          const textEl = el.querySelector(".text-content");
+          if (textEl) {
+            const baseFont = textEl.style.fontFamily || "'Gowun Batang', serif";
+            const baseSize = parseFloat(textEl.style.fontSize) || 17;
+            const baseColor = textEl.style.color || "#2f2424";
+            const align = textEl.style.textAlign || "left";
+            const lineHeight = baseSize * 1.75;
+            const pad = 6;
+            const maxTextW = Math.max(20, width - pad * 2);
+
+            c.textBaseline = "top";
+            const runs = extractStyledRuns(textEl, {
+              fontFamily: baseFont,
+              fontSize: baseSize,
+              color: baseColor,
+              bold: textEl.style.fontWeight === "700" || Number(textEl.style.fontWeight) >= 600,
+              italic: textEl.style.fontStyle === "italic",
+              underline: (textEl.style.textDecoration || "").includes("underline"),
+              strike: (textEl.style.textDecoration || "").includes("line-through")
+            });
+
+            drawWrappedRuns(c, runs, -width / 2 + pad, -height / 2 + pad, maxTextW, lineHeight, align);
+          }
+        }
+
+        c.restore();
+      }
+
+      const dataUrl = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      const safeTitle = (letterTitleInput.value || "FOR_YOUS_편지").replace(/[\\/:*?"<>|]/g, "_");
+      link.download = `${safeTitle}.png`;
+      link.href = dataUrl;
+      link.click();
+      showToast("편지 이미지가 저장되었습니다!");
+    }
+
+    function loadImageForCanvas(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function drawContainImage(c, img, dx, dy, dw, dh) {
+      if (!img.width || !img.height) return;
+      const ratio = Math.min(dw / img.width, dh / img.height);
+      const rw = img.width * ratio;
+      const rh = img.height * ratio;
+      const rx = dx + (dw - rw) / 2;
+      const ry = dy + (dh - rh) / 2;
+      c.drawImage(img, rx, ry, rw, rh);
+    }
+
+    function extractStyledRuns(container, inherited) {
+      const runs = [];
+
+      function walk(node, st) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const text = node.nodeValue || "";
+          for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (ch === "\n" || ch === "\r") {
+              if (ch === "\n") runs.push({ newline: true });
+            } else {
+              runs.push({ char: ch, style: { ...st } });
+            }
+          }
+          return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const tag = node.tagName;
+        if (tag === "BR") {
+          runs.push({ newline: true });
+          return;
+        }
+
+        const next = { ...st };
+        if (node.style?.fontFamily) next.fontFamily = node.style.fontFamily;
+        if (node.style?.fontSize) next.fontSize = parseFloat(node.style.fontSize) || st.fontSize;
+        if (node.style?.color) next.color = node.style.color;
+        if (node.style?.fontWeight) {
+          next.bold = node.style.fontWeight === "700" || Number(node.style.fontWeight) >= 600;
+        }
+        if (node.style?.fontStyle) next.italic = node.style.fontStyle === "italic";
+        if (node.style?.textDecoration) {
+          if (node.style.textDecoration.includes("underline")) next.underline = true;
+          if (node.style.textDecoration.includes("line-through")) next.strike = true;
+          if (node.style.textDecoration === "none") {
+            next.underline = false;
+            next.strike = false;
+          }
+        }
+        if (tag === "B" || tag === "STRONG") next.bold = true;
+        if (tag === "I" || tag === "EM") next.italic = true;
+        if (tag === "U") next.underline = true;
+        if (tag === "S" || tag === "STRIKE" || tag === "DEL") next.strike = true;
+
+        const isBlock = ["DIV", "P"].includes(tag) && runs.length > 0 && !runs[runs.length - 1].newline;
+        if (isBlock) runs.push({ newline: true });
+
+        Array.from(node.childNodes).forEach(child => walk(child, next));
+      }
+
+      Array.from(container.childNodes).forEach(child => walk(child, inherited));
+      return runs;
+    }
+
+    function drawWrappedRuns(c, runs, startX, startY, maxWidth, defaultLineH, align) {
+      const lines = [[]];
+      let curLineW = 0;
+
+      for (const item of runs) {
+        if (item.newline) {
+          lines.push([]);
+          curLineW = 0;
+          continue;
+        }
+        const fontStr = `${item.style.italic ? "italic " : ""}${item.style.bold ? "700 " : "400 "}${item.style.fontSize}px ${item.style.fontFamily}`;
+        c.font = fontStr;
+        const w = c.measureText(item.char).width;
+        if (curLineW + w > maxWidth && lines[lines.length - 1].length > 0) {
+          lines.push([]);
+          curLineW = 0;
+        }
+        lines[lines.length - 1].push({ char: item.char, width: w, style: item.style });
+        curLineW += w;
+      }
+
+      let y = startY;
+      for (const line of lines) {
+        const lineW = line.reduce((acc, g) => acc + g.width, 0);
+        const lineH = line.reduce((m, g) => Math.max(m, g.style.fontSize * 1.75), defaultLineH);
+        let x = startX;
+        if (align === "center") x = startX + (maxWidth - lineW) / 2;
+        else if (align === "right") x = startX + (maxWidth - lineW);
+
+        for (const g of line) {
+          const fontStr = `${g.style.italic ? "italic " : ""}${g.style.bold ? "700 " : "400 "}${g.style.fontSize}px ${g.style.fontFamily}`;
+          c.font = fontStr;
+          c.fillStyle = g.style.color;
+          c.fillText(g.char, x, y);
+
+          if (g.style.underline) {
+            c.strokeStyle = g.style.color;
+            c.lineWidth = Math.max(1, g.style.fontSize * 0.06);
+            c.beginPath();
+            c.moveTo(x, y + g.style.fontSize * 1.15);
+            c.lineTo(x + g.width, y + g.style.fontSize * 1.15);
+            c.stroke();
+          }
+          if (g.style.strike) {
+            c.strokeStyle = g.style.color;
+            c.lineWidth = Math.max(1, g.style.fontSize * 0.06);
+            c.beginPath();
+            c.moveTo(x, y + g.style.fontSize * 0.62);
+            c.lineTo(x + g.width, y + g.style.fontSize * 0.62);
+            c.stroke();
+          }
+
+          x += g.width;
+        }
+        y += lineH;
+      }
+    }
+
+    saveLetterImageBtn.addEventListener("click", saveLetterAsImage);
+
+    function serializeCurrentLetter() {
+      const items = [];
+      freePaper.querySelectorAll(".canvas-item").forEach(el => {
+        const type = el.dataset.type;
+        const base = {
+          type,
+          left: el.offsetLeft,
+          top: el.offsetTop,
+          width: el.offsetWidth,
+          height: el.offsetHeight,
+          rotate: Number(el.dataset.rotate || 0),
+          zIndex: Number(el.style.zIndex || 10)
+        };
+        if (type === "text") {
+          const t = el.querySelector(".text-content");
+          base.htmlContent = t.innerHTML;
+          base.content = t.innerText;
+          base.style = {
+            fontFamily: t.style.fontFamily,
+            fontSize: t.style.fontSize,
+            color: t.style.color,
+            fontWeight: t.style.fontWeight,
+            fontStyle: t.style.fontStyle,
+            textDecoration: t.style.textDecoration,
+            textAlign: t.style.textAlign
+          };
+        } else if (type === "image") {
+          const img = el.querySelector(".image-content");
+          base.src = img.src;
+          base.frame = img.className.replace("image-content", "").trim();
+        } else if (type === "tape") {
+          const tape = el.querySelector(".tape-content");
+          base.style = { backgroundColor: tape.style.backgroundColor };
+        }
+        items.push(base);
+      });
+
+      const bgImg = freePaper.style.backgroundImage;
+      const cleanBgUrl = bgImg && bgImg.startsWith("url(") ? bgImg.slice(4, -1).replace(/["']/g, "") : "";
+
+      return {
+        id: currentLetterId,
+        title: (letterTitleInput.value || "제목 없는 편지").trim(),
+        envelopeCaption: (envelopeCaptionInput.value || "").trim(),
+        paperBgColor: freePaper.style.backgroundColor || "#fffdf9",
+        paperBgImage: cleanBgUrl,
+        items,
+        updatedAt: Date.now()
+      };
+    }
+
+    function loadLetterData(data) {
+      currentLetterId = String(data.id);
+      letterTitleInput.value = data.title || "제목 없는 편지";
+      envelopeCaptionInput.value = data.envelopeCaption || "";
+      document.getElementById("envLetterTitle").textContent = data.title || "도착한 편지";
+      syncEnvelopeCaption();
+
+      freePaper.style.backgroundColor = data.paperBgColor || "#fffdf9";
+      document.getElementById("paperBgColor").value = rgbToHex(data.paperBgColor) || "#fffdf9";
+      freePaper.style.backgroundImage = data.paperBgImage ? `url(${data.paperBgImage})` : "none";
+
+      freePaper.innerHTML = "";
+      selectedItem = null;
+      lastSavedRange = null;
+      (data.items || []).forEach(cfg => createCanvasItem(cfg));
+      renderMailboxList();
+      updatePaperScale();
+      setTimeout(updatePaperScale, 120);
+    }
+
+    function rgbToHex(rgb) {
+      if (!rgb) return "#fffdf9";
+      if (rgb.startsWith("#")) return rgb;
+      const m = rgb.match(/\d+/g);
+      if (!m || m.length < 3) return "#fffdf9";
+      return "#" + m.slice(0, 3).map(n => Number(n).toString(16).padStart(2, "0")).join("");
+    }
+
+    const LOCAL_KEY = "for_yous_letters_v2";
+    function getLocalLetters() {
+      try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]"); }
+      catch { return []; }
+    }
+    function setLocalLetters(list) {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(list));
+    }
+
+    async function saveLetterToCloud() {
+      if (!currentLetterId) currentLetterId = createUniqueLetterId();
+      const payload = serializeCurrentLetter();
+      try {
+        if (isFirebaseConfigured && db) {
+          await setDoc(doc(db, "letters", payload.id), payload);
+        }
+        const localList = getLocalLetters().filter(l => String(l.id) !== String(payload.id));
+        localList.unshift(payload);
+        setLocalLetters(localList);
+
+        await refreshLetters();
+        showToast(`"${payload.title}" 편지가 저장되었습니다!`);
+      } catch (err) {
+        console.error(err);
+        showToast("저장 중 오류가 발생했습니다.");
+      }
+    }
+
+    async function fetchAllLetters() {
+      if (isFirebaseConfigured && db) {
+        const q = query(collection(db, "letters"), orderBy("updatedAt", "desc"));
+        const snap = await getDocs(q);
+        return snap.docs.map(d => ({ ...d.data(), id: String(d.id) }));
+      }
+      return getLocalLetters()
+        .map(l => ({ ...l, id: String(l.id) }))
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    }
+
+    async function fetchLetterById(id) {
+      const cleanId = String(id);
+      if (isFirebaseConfigured && db) {
+        const snap = await getDoc(doc(db, "letters", cleanId));
+        if (snap.exists()) return { ...snap.data(), id: String(snap.id) };
+      }
+      return getLocalLetters().find(l => String(l.id) === cleanId) || null;
+    }
+
+    async function deleteLetterById(id) {
+      const cleanId = String(id);
+      if (isFirebaseConfigured && db) {
+        await deleteDoc(doc(db, "letters", cleanId));
+      }
+      setLocalLetters(getLocalLetters().filter(l => String(l.id) !== cleanId));
+      await refreshLetters();
+      showToast("편지가 삭제되었습니다.");
+    }
+
+    let cachedLetters = [];
+
+    async function refreshLetters() {
+      cachedLetters = await fetchAllLetters();
+      renderMailboxList();
+    }
+
+    function renderMailboxList() {
+      const grid = document.getElementById("mailboxGrid");
+      const countLabel = document.getElementById("letterCountLabel");
+      countLabel.textContent = `총 ${cachedLetters.length}통`;
+      grid.innerHTML = "";
+
+      if (cachedLetters.length === 0) {
+        grid.innerHTML = `<div style="font-size:0.82rem; color:#9c7575;">아직 우체통 서랍에 저장된 편지가 없습니다. 편지를 꾸민 뒤 [편지 저장/발행]을 눌러보세요.</div>`;
+        return;
+      }
+
+      cachedLetters.forEach((letter) => {
+        const card = document.createElement("div");
+        const isCurrent = String(letter.id) === String(currentLetterId);
+        card.className = `letter-slot ${isCurrent ? "active-letter" : ""}`;
+
+        const dateStr = letter.updatedAt
+          ? new Date(letter.updatedAt).toLocaleDateString("ko-KR")
+          : "";
+
+        card.innerHTML = `
+          <div class="slot-title">✉️ ${escapeHtml(letter.title || "제목 없는 편지")}</div>
+          <div class="slot-meta">
+            <span>${dateStr}</span>
+            <span>열기 →</span>
+          </div>
+          <div class="slot-actions">
+            <button class="mini-btn copy-this-btn">링크 복사</button>
+            <button class="mini-btn del-this-btn" style="color:#b83b3b;">삭제</button>
+          </div>
+        `;
+
+        card.addEventListener("click", () => {
+          loadLetterData(letter);
+          switchToVisitorView();
+        });
+
+        card.querySelector(".copy-this-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          copyShareUrl(letter.id);
+        });
+
+        card.querySelector(".del-this-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (confirm(`"${letter.title}" 편지를 삭제할까요?`)) {
+            deleteLetterById(letter.id);
+          }
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getShareUrl(id) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("letter", String(id));
+      url.searchParams.set("view", "1");
+      return url.toString();
+    }
+
+    function copyShareUrl(id = currentLetterId) {
+      const link = getShareUrl(id);
+      navigator.clipboard?.writeText(link).then(() => {
+        showToast("공유 링크가 복사되었습니다!");
+      }).catch(() => {
+        prompt("아래 링크를 복사해 공유하세요:", link);
+      });
+    }
+
+    document.getElementById("publishBtn").addEventListener("click", saveLetterToCloud);
+    document.getElementById("shareLinkBtn").addEventListener("click", () => copyShareUrl(currentLetterId));
+
+    document.getElementById("newLetterBtn").addEventListener("click", () => {
+      currentLetterId = createUniqueLetterId();
+      letterTitleInput.value = "새 편지";
+      envelopeCaptionInput.value = "";
+      syncEnvelopeCaption();
+      freePaper.style.backgroundImage = "none";
+      freePaper.style.backgroundColor = "#fffdf9";
+      document.getElementById("paperBgColor").value = "#fffdf9";
+      freePaper.innerHTML = "";
+      createCanvasItem({ type: "tape", left: 285, top: 28, width: 150, height: 32 });
+      const t = createCanvasItem({ type: "text", left: 85, top: 100, width: 540, height: 200, content: "FOR YOUS,\n\n" });
+      selectItem(t);
+      renderMailboxList();
+      updatePaperScale();
+      showToast("새 편지지가 준비되었습니다.");
+    });
+
+    document.getElementById("drawerToggleBtn").addEventListener("click", () => {
+      mailboxDrawer.style.display = mailboxDrawer.style.display === "none" ? "block" : "none";
+    });
+
+    function switchToEditor() {
+      isReadOnly = false;
+      document.documentElement.classList.remove("is-visitor-link");
+      editBtn.classList.add("active");
+      viewBtn.classList.remove("active");
+      docsToolbar.classList.remove("hidden");
+      mailboxDrawer.style.display = "block";
+      envelopeView.classList.remove("active");
+      envelopeBox.classList.remove("opened");
+      viewerBottomActions.classList.remove("visible");
+      freePaper.style.display = "block";
+      freePaper.classList.remove("readonly-active", "paper-appear");
+      freePaper.classList.add("editor-active");
+      document.querySelectorAll(".text-content").forEach(el => el.contentEditable = true);
+      updatePaperScale();
+    }
+
+    function switchToVisitorView() {
+      isReadOnly = true;
+      selectItem(null);
+      viewBtn.classList.add("active");
+      editBtn.classList.remove("active");
+      docsToolbar.classList.add("hidden");
+      freePaper.style.display = "none";
+      paperScaleWrapper.style.display = "none";
+      freePaper.classList.remove("editor-active");
+      freePaper.classList.add("readonly-active");
+      viewerBottomActions.classList.remove("visible");
+      envelopeBox.classList.remove("opened");
+      document.getElementById("envLetterTitle").textContent = letterTitleInput.value || "도착한 편지";
+      syncEnvelopeCaption();
+      envelopeView.classList.add("active");
+      document.querySelectorAll(".text-content").forEach(el => el.contentEditable = false);
+    }
+
+    editBtn.addEventListener("click", switchToEditor);
+    viewBtn.addEventListener("click", switchToVisitorView);
+
+    envelopeBox.addEventListener("click", () => {
+      if (envelopeBox.classList.contains("opened")) return;
+      envelopeBox.classList.add("opened");
+      if (!bgmPlaying) startBgm();
+
+      setTimeout(() => {
+        envelopeView.classList.remove("active");
+        freePaper.style.display = "block";
+        updatePaperScale();
+        requestAnimationFrame(updatePaperScale);
+        setTimeout(updatePaperScale, 150);
+        freePaper.classList.add("paper-appear");
+        viewerBottomActions.classList.add("visible");
+      }, 950);
+    });
+
+    reCloseBtn.addEventListener("click", switchToVisitorView);
+
+    const bgmBtn = document.getElementById("bgmBtn");
+    const bgmAudio = document.getElementById("bgmAudio");
+    const bgmUploadInput = document.getElementById("bgmUploadInput");
+    let bgmPlaying = false;
+    let hasUploadedBgm = false;
+    let audioCtx = null;
+    let chimeTimer = null;
+
+    document.getElementById("uploadBgmBtn").addEventListener("click", () => bgmUploadInput.click());
+    bgmUploadInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      bgmAudio.src = URL.createObjectURL(file);
+      hasUploadedBgm = true;
+      if (bgmPlaying) { stopBgm(); startBgm(); }
+    });
+
+    function startBgm() {
+      bgmPlaying = true;
+      bgmBtn.textContent = "⏸ BGM 끄기";
+      bgmBtn.classList.add("active");
+      if (hasUploadedBgm) { bgmAudio.play(); return; }
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const scale = [329.63, 392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 392.00];
+      let step = 0;
+      const playTone = () => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = scale[step % scale.length];
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.5);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 1.5);
+        step++;
+      };
+      playTone();
+      chimeTimer = setInterval(playTone, 800);
+    }
+
+    function stopBgm() {
+      bgmPlaying = false;
+      bgmBtn.textContent = "🎵 BGM 켜기";
+      bgmBtn.classList.remove("active");
+      bgmAudio.pause();
+      if (chimeTimer) clearInterval(chimeTimer);
+    }
+
+    bgmBtn.addEventListener("click", () => (bgmPlaying ? stopBgm() : startBgm()));
+
+    async function initApp() {
+      const sharedId = initParams.get("letter");
+
+      if (sharedId) {
+        const target = await fetchLetterById(sharedId);
+        if (target) {
+          loadLetterData(target);
+          switchToVisitorView();
+          return;
+        }
+      }
+
+      await refreshLetters();
+
+      if (startAsVisitor && cachedLetters.length > 0) {
+        loadLetterData(cachedLetters[0]);
+        switchToVisitorView();
+        return;
+      }
+
+      if (cachedLetters.length > 0) {
+        loadLetterData(cachedLetters[0]);
+      } else {
+        letterTitleInput.value = "첫 번째 편지";
+        envelopeCaptionInput.value = "";
+        syncEnvelopeCaption();
+        createCanvasItem({ type: "tape", left: 285, top: 28, width: 150, height: 32 });
+        createCanvasItem({
+          type: "text",
+          left: 85,
+          top: 100,
+          width: 540,
+          height: 220,
+          content: "FOR YOUS,\n\n글자 중 일부를 드래그한 뒤 B, I, U, S, 색상, 폰트를 누르면 선택한 부분에만 적용됩니다."
+        });
+      }
+      updatePaperScale();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

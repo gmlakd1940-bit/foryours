@@ -311,6 +311,7 @@
     .tool-num { width: 56px; }
     .tool-input { width: 132px; }
     .tool-input.wide { width: 175px; }
+    .tool-input.bgm-url { width: 210px; }
 
     .tool-color {
       width: 28px;
@@ -825,7 +826,10 @@
     </div>
 
     <div class="tool-group">
-      <button class="tool-btn" id="uploadBgmBtn">🎵 BGM 파일</button>
+      <span class="tool-label">BGM URL</span>
+      <input type="url" class="tool-input bgm-url" id="bgmUrlInput" placeholder="https://.../bgm.mp3 (비우면 기본 차임)" />
+      <button class="tool-btn" id="clearBgmUrlBtn" title="URL 지우기">초기화</button>
+      <button class="tool-btn" id="uploadBgmBtn">🎵 임시 파일</button>
       <input type="file" id="bgmUploadInput" accept="audio/*" hidden />
     </div>
   </div>
@@ -917,6 +921,7 @@
     const paperScaleWrapper = document.getElementById("paperScaleWrapper");
     const letterTitleInput = document.getElementById("letterTitleInput");
     const envelopeCaptionInput = document.getElementById("envelopeCaptionInput");
+    const bgmUrlInput = document.getElementById("bgmUrlInput");
     const envCaptionEl = document.getElementById("envCaption");
     const editBtn = document.getElementById("editBtn");
     const viewBtn = document.getElementById("viewBtn");
@@ -1743,6 +1748,7 @@
         id: currentLetterId,
         title: (letterTitleInput.value || "제목 없는 편지").trim(),
         envelopeCaption: (envelopeCaptionInput.value || "").trim(),
+        bgmUrl: (bgmUrlInput.value || "").trim(),
         paperBgColor: freePaper.style.backgroundColor || "#fffdf9",
         paperBgImage: cleanBgUrl,
         items,
@@ -1754,8 +1760,10 @@
       currentLetterId = String(data.id);
       letterTitleInput.value = data.title || "제목 없는 편지";
       envelopeCaptionInput.value = data.envelopeCaption || "";
+      bgmUrlInput.value = data.bgmUrl || "";
       document.getElementById("envLetterTitle").textContent = data.title || "도착한 편지";
       syncEnvelopeCaption();
+      applyLetterBgmSource(data.bgmUrl || "");
 
       freePaper.style.backgroundColor = data.paperBgColor || "#fffdf9";
       document.getElementById("paperBgColor").value = rgbToHex(data.paperBgColor) || "#fffdf9";
@@ -1927,7 +1935,9 @@
       currentLetterId = createUniqueLetterId();
       letterTitleInput.value = "새 편지";
       envelopeCaptionInput.value = "";
+      bgmUrlInput.value = "";
       syncEnvelopeCaption();
+      applyLetterBgmSource("");
       freePaper.style.backgroundImage = "none";
       freePaper.style.backgroundColor = "#fffdf9";
       document.getElementById("paperBgColor").value = "#fffdf9";
@@ -1985,6 +1995,7 @@
     envelopeBox.addEventListener("click", () => {
       if (envelopeBox.classList.contains("opened")) return;
       envelopeBox.classList.add("opened");
+      applyLetterBgmSource((bgmUrlInput.value || "").trim());
       if (!bgmPlaying) startBgm();
 
       setTimeout(() => {
@@ -2008,7 +2019,7 @@
     const BGM_VOLUME_KEY = "for_yous_bgm_volume_v1";
 
     let bgmPlaying = false;
-    let hasUploadedBgm = false;
+    let hasExternalBgm = false;
     let audioCtx = null;
     let chimeTimer = null;
 
@@ -2043,25 +2054,67 @@
       applyBgmVolume(e.target.value);
     });
 
+    function applyLetterBgmSource(url, { isTempBlob = false } = {}) {
+      const trimmed = (url || "").trim();
+      const prevSrc = bgmAudio.getAttribute("src") || "";
+
+      if (trimmed) {
+        hasExternalBgm = true;
+        if (prevSrc !== trimmed) {
+          bgmAudio.src = trimmed;
+          bgmAudio.volume = bgmVolumePercent / 100;
+          if (bgmPlaying) {
+            if (chimeTimer) {
+              clearInterval(chimeTimer);
+              chimeTimer = null;
+            }
+            bgmAudio.play().catch(() => {});
+          }
+        }
+      } else {
+        hasExternalBgm = false;
+        if (prevSrc) {
+          bgmAudio.pause();
+          bgmAudio.removeAttribute("src");
+          bgmAudio.load();
+        }
+        if (bgmPlaying && !chimeTimer) {
+          startChimeLoop();
+        }
+      }
+      if (!isTempBlob && trimmed && bgmUrlInput.value !== trimmed) {
+        bgmUrlInput.value = trimmed;
+      }
+    }
+
+    let bgmUrlDebounce = null;
+    bgmUrlInput.addEventListener("input", (e) => {
+      clearTimeout(bgmUrlDebounce);
+      const val = e.target.value;
+      bgmUrlDebounce = setTimeout(() => {
+        applyLetterBgmSource(val);
+      }, 250);
+    });
+
+    document.getElementById("clearBgmUrlBtn").addEventListener("click", () => {
+      bgmUrlInput.value = "";
+      applyLetterBgmSource("");
+      showToast("외부 BGM URL을 지우고 기본 차임으로 전환했습니다.");
+    });
+
     document.getElementById("uploadBgmBtn").addEventListener("click", () => bgmUploadInput.click());
     bgmUploadInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      bgmAudio.src = URL.createObjectURL(file);
-      bgmAudio.volume = bgmVolumePercent / 100;
-      hasUploadedBgm = true;
-      if (bgmPlaying) { stopBgm(); startBgm(); }
+      const blobUrl = URL.createObjectURL(file);
+      bgmUrlInput.value = blobUrl;
+      applyLetterBgmSource(blobUrl, { isTempBlob: true });
+      showToast("임시 로컬 파일이 연결되었습니다. 다른 기기/공유용으로는 외부 URL을 입력하세요.");
+      bgmUploadInput.value = "";
     });
 
-    function startBgm() {
-      bgmPlaying = true;
-      bgmBtn.textContent = "⏸ BGM 끄기";
-      bgmBtn.classList.add("active");
-      if (hasUploadedBgm) {
-        bgmAudio.volume = bgmVolumePercent / 100;
-        bgmAudio.play();
-        return;
-      }
+    function startChimeLoop() {
+      if (chimeTimer) clearInterval(chimeTimer);
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
       const scale = [329.63, 392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 392.00];
@@ -2084,12 +2137,36 @@
       chimeTimer = setInterval(playTone, 800);
     }
 
+    function startBgm() {
+      bgmPlaying = true;
+      bgmBtn.textContent = "⏸ BGM 끄기";
+      bgmBtn.classList.add("active");
+      const currentUrl = (bgmUrlInput.value || "").trim();
+      if (currentUrl) {
+        hasExternalBgm = true;
+        if ((bgmAudio.getAttribute("src") || "") !== currentUrl) {
+          bgmAudio.src = currentUrl;
+        }
+        bgmAudio.volume = bgmVolumePercent / 100;
+        bgmAudio.play().catch(() => {
+          showToast("외부 음원을 재생할 수 없어 기본 차임으로 전환합니다.");
+          hasExternalBgm = false;
+          startChimeLoop();
+        });
+        return;
+      }
+      startChimeLoop();
+    }
+
     function stopBgm() {
       bgmPlaying = false;
       bgmBtn.textContent = "🎵 BGM 켜기";
       bgmBtn.classList.remove("active");
       bgmAudio.pause();
-      if (chimeTimer) clearInterval(chimeTimer);
+      if (chimeTimer) {
+        clearInterval(chimeTimer);
+        chimeTimer = null;
+      }
     }
 
     bgmBtn.addEventListener("click", () => (bgmPlaying ? stopBgm() : startBgm()));
@@ -2119,7 +2196,9 @@
       } else {
         letterTitleInput.value = "첫 번째 편지";
         envelopeCaptionInput.value = "";
+        bgmUrlInput.value = "";
         syncEnvelopeCaption();
+        applyLetterBgmSource("");
         createCanvasItem({ type: "tape", left: 285, top: 28, width: 150, height: 32 });
         createCanvasItem({
           type: "text",

@@ -311,7 +311,7 @@
     .tool-num { width: 56px; }
     .tool-input { width: 132px; }
     .tool-input.wide { width: 175px; }
-    .tool-input.bgm-url { width: 210px; }
+    .tool-input.bgm-url { width: 225px; }
 
     .tool-color {
       width: 28px;
@@ -729,6 +729,18 @@
       opacity: 1;
       transform: translateY(0);
     }
+
+    /* 유튜브 BGM IFrame은 화면 밖 초소형 영역으로 유지해 재생 안정성 확보 */
+    .yt-bgm-host {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      left: -9999px;
+      top: -9999px;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0.001;
+    }
   </style>
 </head>
 <body>
@@ -826,8 +838,8 @@
     </div>
 
     <div class="tool-group">
-      <span class="tool-label">BGM URL</span>
-      <input type="url" class="tool-input bgm-url" id="bgmUrlInput" placeholder="https://.../bgm.mp3 (비우면 기본 차임)" />
+      <span class="tool-label">BGM (유튜브/음원 URL)</span>
+      <input type="url" class="tool-input bgm-url" id="bgmUrlInput" placeholder="https://youtu.be/... 또는 https://.../bgm.mp3" />
       <button class="tool-btn" id="clearBgmUrlBtn" title="URL 지우기">초기화</button>
       <button class="tool-btn" id="uploadBgmBtn">🎵 임시 파일</button>
       <input type="file" id="bgmUploadInput" accept="audio/*" hidden />
@@ -870,6 +882,9 @@
 
   <div class="status-toast" id="statusToast"></div>
   <audio id="bgmAudio" loop></audio>
+  <div class="yt-bgm-host" aria-hidden="true">
+    <div id="ytBgmPlayerMount"></div>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1992,25 +2007,9 @@
     editBtn.addEventListener("click", switchToEditor);
     viewBtn.addEventListener("click", switchToVisitorView);
 
-    envelopeBox.addEventListener("click", () => {
-      if (envelopeBox.classList.contains("opened")) return;
-      envelopeBox.classList.add("opened");
-      applyLetterBgmSource((bgmUrlInput.value || "").trim());
-      if (!bgmPlaying) startBgm();
-
-      setTimeout(() => {
-        envelopeView.classList.remove("active");
-        freePaper.style.display = "block";
-        updatePaperScale();
-        requestAnimationFrame(updatePaperScale);
-        setTimeout(updatePaperScale, 150);
-        freePaper.classList.add("paper-appear");
-        viewerBottomActions.classList.add("visible");
-      }, 950);
-    });
-
-    reCloseBtn.addEventListener("click", switchToVisitorView);
-
+    /* =====================================================================
+       BGM 시스템: 유튜브 링크(YouTube IFrame API) + 직접 오디오 URL + 기본 차임
+       ===================================================================== */
     const bgmBtn = document.getElementById("bgmBtn");
     const bgmAudio = document.getElementById("bgmAudio");
     const bgmUploadInput = document.getElementById("bgmUploadInput");
@@ -2019,9 +2018,147 @@
     const BGM_VOLUME_KEY = "for_yous_bgm_volume_v1";
 
     let bgmPlaying = false;
-    let hasExternalBgm = false;
+    let activeBgmMode = "chime"; // "youtube" | "audio" | "chime"
+    let currentYouTubeId = "";
+    let pendingYouTubePlay = false;
+    let ytPlayer = null;
+    let ytApiReady = false;
+    let ytScriptRequested = false;
+
     let audioCtx = null;
     let chimeTimer = null;
+
+    function extractYouTubeVideoId(rawUrl) {
+      const str = (rawUrl || "").trim();
+      if (!str) return "";
+      const patterns = [
+        /(?:youtube\.com\/watch\?.*v=)([A-Za-z0-9_-]{11})/,
+        /(?:youtu\.be\/)([A-Za-z0-9_-]{11})/,
+        /(?:youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/,
+        /(?:youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/,
+        /(?:youtube\.com\/live\/)([A-Za-z0-9_-]{11})/,
+        /(?:music\.youtube\.com\/watch\?.*v=)([A-Za-z0-9_-]{11})/
+      ];
+      for (const re of patterns) {
+        const m = str.match(re);
+        if (m && m[1]) return m[1];
+      }
+      return "";
+    }
+
+    function ensureYouTubeApiLoaded() {
+      if (window.YT && typeof window.YT.Player === "function") {
+        ytApiReady = true;
+        return;
+      }
+      if (ytScriptRequested) return;
+      ytScriptRequested = true;
+
+      const prevReady = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () {
+        ytApiReady = true;
+        if (typeof prevReady === "function") prevReady();
+        if (currentYouTubeId) {
+          createOrUpdateYouTubePlayer(currentYouTubeId, pendingYouTubePlay);
+        }
+      };
+
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    }
+
+    function syncYouTubeVolume() {
+      if (!ytPlayer || typeof ytPlayer.setVolume !== "function") return;
+      try {
+        if (bgmVolumePercent <= 0) {
+          ytPlayer.setVolume(0);
+          if (typeof ytPlayer.mute === "function") ytPlayer.mute();
+        } else {
+          if (typeof ytPlayer.unMute === "function") ytPlayer.unMute();
+          ytPlayer.setVolume(bgmVolumePercent);
+        }
+      } catch (_) {}
+    }
+
+    function createOrUpdateYouTubePlayer(videoId, shouldPlayNow = false) {
+      if (!videoId) return;
+      ensureYouTubeApiLoaded();
+      if (!ytApiReady || !window.YT || typeof window.YT.Player !== "function") {
+        if (shouldPlayNow) pendingYouTubePlay = true;
+        return;
+      }
+
+      if (!ytPlayer) {
+        ytPlayer = new window.YT.Player("ytBgmPlayerMount", {
+          width: "1",
+          height: "1",
+          videoId,
+          playerVars: {
+            autoplay: shouldPlayNow ? 1 : 0,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            modestbranding: 1,
+            playsinline: 1,
+            rel: 0
+          },
+          events: {
+            onReady: (event) => {
+              syncYouTubeVolume();
+              if (pendingYouTubePlay || shouldPlayNow) {
+                pendingYouTubePlay = false;
+                try {
+                  event.target.playVideo();
+                } catch (_) {}
+              }
+            },
+            onStateChange: (event) => {
+              if (event.data === window.YT.PlayerState.ENDED && bgmPlaying && activeBgmMode === "youtube") {
+                try {
+                  event.target.seekTo(0, true);
+                  event.target.playVideo();
+                } catch (_) {}
+              }
+            },
+            onError: () => {
+              if (bgmPlaying && activeBgmMode === "youtube") {
+                showToast("유튜브 영상을 재생할 수 없어 기본 차임으로 전환합니다.");
+                activeBgmMode = "chime";
+                startChimeLoop();
+              }
+            }
+          }
+        });
+      } else {
+        try {
+          if (shouldPlayNow) {
+            pendingYouTubePlay = false;
+            eventLoadAndPlay(ytPlayer, videoId);
+          } else {
+            ytPlayer.cueVideoById(videoId);
+          }
+          syncYouTubeVolume();
+        } catch (_) {}
+      }
+    }
+
+    function eventLoadAndPlay(player, videoId) {
+      if (typeof player.loadVideoById === "function") {
+        player.loadVideoById(videoId);
+      }
+      if (typeof player.playVideo === "function") {
+        player.playVideo();
+      }
+    }
+
+    function pauseYouTubePlayer() {
+      pendingYouTubePlay = false;
+      if (ytPlayer && typeof ytPlayer.pauseVideo === "function") {
+        try { ytPlayer.pauseVideo(); } catch (_) {}
+      }
+    }
 
     function getSavedVolumePercent() {
       try {
@@ -2045,6 +2182,7 @@
       bgmVolumeSlider.value = String(clamped);
       bgmVolumeLabel.textContent = `${clamped}%`;
       bgmAudio.volume = clamped / 100;
+      syncYouTubeVolume();
       try {
         localStorage.setItem(BGM_VOLUME_KEY, String(clamped));
       } catch {}
@@ -2054,67 +2192,15 @@
       applyBgmVolume(e.target.value);
     });
 
-    function applyLetterBgmSource(url, { isTempBlob = false } = {}) {
-      const trimmed = (url || "").trim();
-      const prevSrc = bgmAudio.getAttribute("src") || "";
-
-      if (trimmed) {
-        hasExternalBgm = true;
-        if (prevSrc !== trimmed) {
-          bgmAudio.src = trimmed;
-          bgmAudio.volume = bgmVolumePercent / 100;
-          if (bgmPlaying) {
-            if (chimeTimer) {
-              clearInterval(chimeTimer);
-              chimeTimer = null;
-            }
-            bgmAudio.play().catch(() => {});
-          }
-        }
-      } else {
-        hasExternalBgm = false;
-        if (prevSrc) {
-          bgmAudio.pause();
-          bgmAudio.removeAttribute("src");
-          bgmAudio.load();
-        }
-        if (bgmPlaying && !chimeTimer) {
-          startChimeLoop();
-        }
-      }
-      if (!isTempBlob && trimmed && bgmUrlInput.value !== trimmed) {
-        bgmUrlInput.value = trimmed;
+    function stopChimeLoop() {
+      if (chimeTimer) {
+        clearInterval(chimeTimer);
+        chimeTimer = null;
       }
     }
 
-    let bgmUrlDebounce = null;
-    bgmUrlInput.addEventListener("input", (e) => {
-      clearTimeout(bgmUrlDebounce);
-      const val = e.target.value;
-      bgmUrlDebounce = setTimeout(() => {
-        applyLetterBgmSource(val);
-      }, 250);
-    });
-
-    document.getElementById("clearBgmUrlBtn").addEventListener("click", () => {
-      bgmUrlInput.value = "";
-      applyLetterBgmSource("");
-      showToast("외부 BGM URL을 지우고 기본 차임으로 전환했습니다.");
-    });
-
-    document.getElementById("uploadBgmBtn").addEventListener("click", () => bgmUploadInput.click());
-    bgmUploadInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const blobUrl = URL.createObjectURL(file);
-      bgmUrlInput.value = blobUrl;
-      applyLetterBgmSource(blobUrl, { isTempBlob: true });
-      showToast("임시 로컬 파일이 연결되었습니다. 다른 기기/공유용으로는 외부 URL을 입력하세요.");
-      bgmUploadInput.value = "";
-    });
-
     function startChimeLoop() {
-      if (chimeTimer) clearInterval(chimeTimer);
+      stopChimeLoop();
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
       const scale = [329.63, 392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 392.00];
@@ -2137,24 +2223,99 @@
       chimeTimer = setInterval(playTone, 800);
     }
 
+    function applyLetterBgmSource(url, { isTempBlob = false, autoplayIfPlaying = true } = {}) {
+      const trimmed = (url || "").trim();
+      const ytId = extractYouTubeVideoId(trimmed);
+
+      if (ytId) {
+        activeBgmMode = "youtube";
+        bgmAudio.pause();
+        stopChimeLoop();
+
+        const isSameVideo = currentYouTubeId === ytId;
+        currentYouTubeId = ytId;
+        ensureYouTubeApiLoaded();
+
+        if (!isSameVideo || (bgmPlaying && autoplayIfPlaying)) {
+          createOrUpdateYouTubePlayer(ytId, Boolean(bgmPlaying && autoplayIfPlaying));
+        } else {
+          syncYouTubeVolume();
+        }
+      } else if (trimmed) {
+        activeBgmMode = "audio";
+        currentYouTubeId = "";
+        pauseYouTubePlayer();
+        stopChimeLoop();
+
+        const prevSrc = bgmAudio.getAttribute("src") || "";
+        if (prevSrc !== trimmed) {
+          bgmAudio.src = trimmed;
+          bgmAudio.volume = bgmVolumePercent / 100;
+        }
+        if (bgmPlaying && autoplayIfPlaying) {
+          bgmAudio.play().catch(() => {});
+        }
+      } else {
+        activeBgmMode = "chime";
+        currentYouTubeId = "";
+        pauseYouTubePlayer();
+        const prevSrc = bgmAudio.getAttribute("src") || "";
+        if (prevSrc) {
+          bgmAudio.pause();
+          bgmAudio.removeAttribute("src");
+          bgmAudio.load();
+        }
+        if (bgmPlaying && autoplayIfPlaying) {
+          startChimeLoop();
+        } else {
+          stopChimeLoop();
+        }
+      }
+
+      if (!isTempBlob && trimmed && bgmUrlInput.value !== trimmed) {
+        bgmUrlInput.value = trimmed;
+      }
+    }
+
     function startBgm() {
       bgmPlaying = true;
       bgmBtn.textContent = "⏸ BGM 끄기";
       bgmBtn.classList.add("active");
+
       const currentUrl = (bgmUrlInput.value || "").trim();
+      const ytId = extractYouTubeVideoId(currentUrl);
+
+      if (ytId) {
+        activeBgmMode = "youtube";
+        currentYouTubeId = ytId;
+        bgmAudio.pause();
+        stopChimeLoop();
+        pendingYouTubePlay = true;
+        ensureYouTubeApiLoaded();
+        createOrUpdateYouTubePlayer(ytId, true);
+        return;
+      }
+
       if (currentUrl) {
-        hasExternalBgm = true;
+        activeBgmMode = "audio";
+        currentYouTubeId = "";
+        pauseYouTubePlayer();
+        stopChimeLoop();
         if ((bgmAudio.getAttribute("src") || "") !== currentUrl) {
           bgmAudio.src = currentUrl;
         }
         bgmAudio.volume = bgmVolumePercent / 100;
         bgmAudio.play().catch(() => {
           showToast("외부 음원을 재생할 수 없어 기본 차임으로 전환합니다.");
-          hasExternalBgm = false;
+          activeBgmMode = "chime";
           startChimeLoop();
         });
         return;
       }
+
+      activeBgmMode = "chime";
+      currentYouTubeId = "";
+      pauseYouTubePlayer();
       startChimeLoop();
     }
 
@@ -2163,11 +2324,70 @@
       bgmBtn.textContent = "🎵 BGM 켜기";
       bgmBtn.classList.remove("active");
       bgmAudio.pause();
-      if (chimeTimer) {
-        clearInterval(chimeTimer);
-        chimeTimer = null;
-      }
+      pauseYouTubePlayer();
+      stopChimeLoop();
     }
+
+    // 방문자가 봉투를 클릭할 때 연결된 BGM(유튜브/오디오/차임) 즉시 자동재생
+    envelopeBox.addEventListener("click", () => {
+      if (envelopeBox.classList.contains("opened")) return;
+      envelopeBox.classList.add("opened");
+
+      const currentUrl = (bgmUrlInput.value || "").trim();
+      const ytId = extractYouTubeVideoId(currentUrl);
+
+      if (!bgmPlaying) {
+        startBgm();
+      } else if (ytId) {
+        activeBgmMode = "youtube";
+        currentYouTubeId = ytId;
+        pendingYouTubePlay = true;
+        ensureYouTubeApiLoaded();
+        createOrUpdateYouTubePlayer(ytId, true);
+      } else if (currentUrl) {
+        activeBgmMode = "audio";
+        bgmAudio.volume = bgmVolumePercent / 100;
+        bgmAudio.play().catch(() => {});
+      }
+
+      setTimeout(() => {
+        envelopeView.classList.remove("active");
+        freePaper.style.display = "block";
+        updatePaperScale();
+        requestAnimationFrame(updatePaperScale);
+        setTimeout(updatePaperScale, 150);
+        freePaper.classList.add("paper-appear");
+        viewerBottomActions.classList.add("visible");
+      }, 950);
+    });
+
+    reCloseBtn.addEventListener("click", switchToVisitorView);
+
+    let bgmUrlDebounce = null;
+    bgmUrlInput.addEventListener("input", (e) => {
+      clearTimeout(bgmUrlDebounce);
+      const val = e.target.value;
+      bgmUrlDebounce = setTimeout(() => {
+        applyLetterBgmSource(val, { autoplayIfPlaying: true });
+      }, 250);
+    });
+
+    document.getElementById("clearBgmUrlBtn").addEventListener("click", () => {
+      bgmUrlInput.value = "";
+      applyLetterBgmSource("", { autoplayIfPlaying: true });
+      showToast("BGM URL을 지우고 기본 차임으로 전환했습니다.");
+    });
+
+    document.getElementById("uploadBgmBtn").addEventListener("click", () => bgmUploadInput.click());
+    bgmUploadInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const blobUrl = URL.createObjectURL(file);
+      bgmUrlInput.value = blobUrl;
+      applyLetterBgmSource(blobUrl, { isTempBlob: true, autoplayIfPlaying: true });
+      showToast("임시 로컬 파일이 연결되었습니다. 다른 기기/공유용으로는 유튜브 또는 외부 URL을 입력하세요.");
+      bgmUploadInput.value = "";
+    });
 
     bgmBtn.addEventListener("click", () => (bgmPlaying ? stopBgm() : startBgm()));
 
@@ -2198,7 +2418,7 @@
         envelopeCaptionInput.value = "";
         bgmUrlInput.value = "";
         syncEnvelopeCaption();
-        applyLetterBgmSource("");
+        applyLetterBgmSource("", { autoplayIfPlaying: false });
         createCanvasItem({ type: "tape", left: 285, top: 28, width: 150, height: 32 });
         createCanvasItem({
           type: "text",
